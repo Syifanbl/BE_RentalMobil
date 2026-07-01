@@ -1,0 +1,129 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+ 
+}
+
+datasource db {
+  provider = "mysql"
+ 
+}
+// --- USER & AUTH ---
+model User {
+  id       Int    @id @default(autoincrement())
+  name     String
+  email    String @unique
+  password String
+  role     String // superadmin, admin
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("users")
+}
+
+// --- MASTER DATA RENTAL ---
+model Tenant {
+  id     Int    @id @default(autoincrement())
+  nama   String
+  alamat String // city
+  no_wa  String
+  mobils Mobil[]
+  kriteriaValues KriteriaValue[]
+
+  @@map("tenants")
+}
+
+model TipeKendaraan {
+  id     Int     @id @default(autoincrement())
+  name   String
+  mobils Mobil[]
+
+  @@map("tipe_kendaraan")
+}
+
+model Mobil {
+  id                Int           @id @default(autoincrement())
+  tenant_id         Int
+  tipe_kendaraan_id Int
+  no_pol            String
+  nama              String
+  no_wa             String
+  harga_sewa        Int
+  tenant            Tenant        @relation(fields: [tenant_id], references: [id])
+  tipe              TipeKendaraan @relation(fields: [tipe_kendaraan_id], references: [id])
+
+  @@map("mobil")
+}
+
+// --- CUSTOMER ---
+model Customer {
+  id       Int    @id @default(autoincrement())
+  nama     String
+  email    String @unique
+  password String
+  alamat   String
+  no_wa    String
+  requests RekomendasiRequest[]
+
+  @@map("customers")
+}
+
+// --- SPK (SISTEM PENDUKUNG KEPUTUSAN) ---
+model Kriteria {
+  id             Int             @id @default(autoincrement())
+  kode           String
+  nama           String
+  tipe           String          // Kuantitatif / Kualitatif
+  bobot          Float
+  kriteriaValues KriteriaValue[]
+  requestWeights RekomendasiRequestWeight[]
+
+  @@map("kriteria")
+}
+
+model KriteriaValue {
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int
+  kriteria_id Int
+  value       Float
+  tenant      Tenant   @relation(fields: [tenant_id], references: [id])
+  kriteria    Kriteria @relation(fields: [kriteria_id], references: [id])
+
+  @@map("kriteria_value")
+}
+
+model RekomendasiRequest {
+  id             Int       @id @default(autoincrement())
+  customers_id   Int
+  tipe_kendaraan String
+  city           String
+  customer       Customer  @relation(fields: [customers_id], references: [id])
+  weights        RekomendasiRequestWeight[]
+  hasil          RekomendasiHasil[]
+
+  @@map("rekomendasi_request")
+}
+
+model RekomendasiRequestWeight {
+  id                    Int                @id @default(autoincrement())
+  rekomendasi_request_id Int
+  kriteria_id           Int
+  bobot                 Float
+  request               RekomendasiRequest @relation(fields: [rekomendasi_request_id], references: [id])
+  kriteria              Kriteria           @relation(fields: [kriteria_id], references: [id])
+
+  @@map("rekomendasi_request_weight")
+}
+
+model RekomendasiHasil {
+  id                    Int                @id @default(autoincrement())
+  rekomendasi_request_id Int
+  skor                  Float
+  position              Int
+  request               RekomendasiRequest @relation(fields: [rekomendasi_request_id], references: [id])
+
+  @@map("rekomendasi_hasil")
+}
